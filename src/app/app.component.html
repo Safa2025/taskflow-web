@@ -1,0 +1,92 @@
+<header class="topbar">
+  <div class="brand"><span class="logo">TF</span> TaskFlow</div>
+  @if (demoMode()) {
+    <span class="badge demo" title="The API is not reachable, data is stored in your browser">Demo mode</span>
+  } @else {
+    <span class="badge live">Connected to API</span>
+  }
+</header>
+
+<main class="container">
+  <section class="stats">
+    <div class="card stat"><span>Total</span><strong>{{ stats().total }}</strong></div>
+    <div class="card stat"><span>To do</span><strong>{{ stats().todo }}</strong></div>
+    <div class="card stat"><span>In progress</span><strong>{{ stats().inProgress }}</strong></div>
+    <div class="card stat">
+      <span>Completed</span><strong>{{ progress() }}%</strong>
+      <div class="bar"><div [style.width.%]="progress()"></div></div>
+    </div>
+  </section>
+
+  <section class="layout">
+    <form class="card form" [formGroup]="form" (ngSubmit)="submit()">
+      <h2>{{ editingId() ? 'Edit task' : 'New task' }}</h2>
+      <label>Title
+        <input formControlName="title" placeholder="e.g. Prepare sprint demo">
+      </label>
+      @if (form.controls.title.touched && form.controls.title.invalid) {
+        <small class="err">Title is required (max 120 characters).</small>
+      }
+      <label>Description
+        <textarea formControlName="description" rows="3"></textarea>
+      </label>
+      <div class="row">
+        <label>Status
+          <select formControlName="status">
+            @for (c of columns; track c.status) { <option [value]="c.status">{{ c.label }}</option> }
+          </select>
+        </label>
+        <label>Priority
+          <select formControlName="priority">
+            <option value="LOW">Low</option><option value="MEDIUM">Medium</option><option value="HIGH">High</option>
+          </select>
+        </label>
+      </div>
+      <label>Due date <input type="date" formControlName="dueDate"></label>
+      @if (error()) { <small class="err">{{ error() }}</small> }
+      <div class="row">
+        <button type="submit" class="primary">{{ editingId() ? 'Save changes' : 'Add task' }}</button>
+        @if (editingId()) { <button type="button" (click)="cancel()">Cancel</button> }
+      </div>
+    </form>
+
+    <div class="board-wrap">
+      <div class="toolbar">
+        <input type="search" placeholder="Search tasks..." [value]="search()" (input)="search.set($any($event.target).value)">
+        <select [value]="filter()" (change)="filter.set($any($event.target).value)">
+          <option value="ALL">All statuses</option>
+          @for (c of columns; track c.status) { <option [value]="c.status">{{ c.label }}</option> }
+        </select>
+      </div>
+
+      <div class="board">
+        @for (c of columns; track c.status) {
+          <div class="column">
+            <h3>{{ c.label }} <span>{{ byStatus(c.status).length }}</span></h3>
+            @for (t of byStatus(c.status); track t.id) {
+              <article class="card task" [class]="'p-' + t.priority">
+                <div class="task-head">
+                  <strong>{{ t.title }}</strong>
+                  <span class="prio">{{ t.priority }}</span>
+                </div>
+                @if (t.description) { <p>{{ t.description }}</p> }
+                @if (t.dueDate) { <small>Due {{ t.dueDate | date:'mediumDate' }}</small> }
+                <div class="actions">
+                  @if (t.status !== 'DONE') {
+                    <button (click)="move(t, t.status === 'TODO' ? 'IN_PROGRESS' : 'DONE')">Move &rarr;</button>
+                  }
+                  <button (click)="edit(t)">Edit</button>
+                  <button class="danger" (click)="remove(t)">Delete</button>
+                </div>
+              </article>
+            } @empty {
+              <p class="empty">No tasks</p>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>Built with Angular by <a href="https://github.com/Safa2025">Safa Jelassi</a> &middot; Backend: <a href="https://github.com/Safa2025/taskflow-api">TaskFlow API</a></footer>
